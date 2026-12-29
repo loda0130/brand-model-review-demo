@@ -1,4 +1,4 @@
-import {products,matches,dimensions} from './results.js';
+import {products,matches,dimensions,idSet,scoreTone} from './results.js';
 import {art} from './art.js';
 
 const $=s=>document.querySelector(s);
@@ -9,7 +9,8 @@ const types={text:'文字标',image:'图形标',text_image:'图文组合标',bra
 const size=6;
 let list=products, item, brand, photos, index, active, scale;
 const thumb=im=>`<span class="thumb">${art(im)}</span>`;
-const trio=(values,sources)=>`<span class="trio">${values.map((v,i)=>`<span>${labels[i]}<b>${fixed(v)}</b>${sources?`来自框 ${sources[i].id}`:''}</span>`).join('')}</span>`;
+const score=v=>`<span class="metric">${fixed(v)}<span aria-hidden="true" class="track ${scoreTone(v)}"><i style="width:${v*100}%"></i></span></span>`;
+const trio=(values,sources)=>`<span class="trio">${values.map((v,i)=>`<span>${labels[i]}${score(v)}${sources?`来自框 ${sources[i].id}`:''}</span>`).join('')}</span>`;
 
 function pager(target,total,current,go,unit){
   const count=Math.ceil(total/size);
@@ -39,28 +40,62 @@ function pager(target,total,current,go,unit){
 
 function showList(page=1){
   $('#amount').textContent=list.length;
+  $('#export').disabled=!list.length;
   $('#results').innerHTML=list.slice((page-1)*size,page*size).map(p=>{
     const col=fn=>`<td>${p.top.map((g,i)=>`<div class="line">${fn(g,i)}</div>`).join('')}</td>`;
     return `<tr data-id="${p.id}">
-    <td><div class="product">${thumb(p.images[0])}<div><b>${p.name}</b><small>ID ${p.id} · ${p.total} 张图</small><small>${p.shop}</small></div></div></td>
+    <td><div class="product">${thumb(p.images[0])}<div><b>${p.name}</b><small>商品 ID ${p.id} · ${p.total} 张图</small><small>${p.shop} · 商家 ID ${p.shopId}</small><small>${p.categories.join(' › ')}</small></div></div></td>
     ${col((g,i)=>`<span class="rank">${i+1}</span><button class="link" data-brand="${g.brand}">${g.brand}</button>`)}
-    ${col(g=>g.ids.size)}${labels.map((_,j)=>col(g=>fixed(g.maxima[j]))).join('')}
-    <td><small>2026-12-28<br>${p.time}</small></td>
+    ${col(g=>g.ids.size)}${labels.map((_,j)=>col(g=>score(g.maxima[j]))).join('')}
+    ${[p.submitted,p.reviewed].map(time=>`<td><small>${time.replace(' ','<br>')}</small></td>`).join('')}
     <td><button class="link" data-brand="">图片详情</button></td></tr>`;
-  }).join('') || '<tr><td class="empty-state" colspan="8">没有匹配的商品，请调整条件或重置筛选</td></tr>';
+  }).join('') || '<tr><td class="empty-state" colspan="9">没有匹配的商品，请调整条件或重置筛选</td></tr>';
   pager($('#list-pages'),list.length,page,n=>{showList(n);window.scrollTo(0,0)},'件');
 }
 for(const name of [...new Set(products.flatMap(p=>p.top.map(g=>g.brand)))].sort()){
   form.elements.brand.add(new Option(name,name));
 }
+const categories=new Map();
+for(const p of products) {
+  p.categories.forEach((name,level)=>categories.set(name,p.categories.slice(0,level+1).join(' › ')));
+}
+for(const [name,path] of [...categories].sort((a,b)=>a[1].localeCompare(b[1],'zh-CN'))){
+  form.elements.category.add(new Option(path,name));
+}
+const timeFields=['submitted','reviewed'];
+function validateRanges(){
+  for(const key of timeFields){
+    const start=form.elements[key+'From'], end=form.elements[key+'To'];
+    end.setCustomValidity(start.value && end.value && start.value>end.value?'结束日期不能早于开始日期':'');
+  }
+}
+form.oninput=validateRanges;
 form.onsubmit=e=>{
   e.preventDefault();
+  validateRanges();
+  if(!form.reportValidity())return;
   const data=new FormData(form);
-  list=products.filter(p=>matches(p,{id:data.get('id').trim(),brand:data.get('brand'),
-    min:['text','image','combine'].map(k=>Number(data.get(k)))}));
+  const filters={ids:idSet(data.get('id')), shops:idSet(data.get('shop')),category:data.get('category'),
+    brand:data.get('brand'),min:[],max:[]};
+  for(const key of timeFields)filters[key]=[data.get(key+'From'),data.get(key+'To')];
+  ['text','image','combine'].forEach((key,i)=>{
+    if(data.get(key)!=='')filters[data.get(key+'Op')==='le'?'max':'min'][i]=Number(data.get(key));
+  });
+  list=products.filter(p=>matches(p,filters));
   showList();
 };
-form.onreset=()=>{list=products;showList()};
+form.onreset=()=>{
+  for(const key of timeFields)form.elements[key+'To'].setCustomValidity('');
+  list=products;
+  showList();
+};
+let taskSeq=0;
+$('#export').onclick=()=>{
+  if(!list.length)return;
+  $('#task-number').textContent=`BR-${Date.now()}-${++taskSeq}`;
+  $('#export-count').textContent=list.length;
+  $('#export-result').showModal();
+};
 $('#results').onclick=e=>{
   const button=e.target.closest('[data-brand]');
   if(!button)return;

@@ -3,7 +3,7 @@
 ```json
 {
   "projectId": "brand-model-review-demo",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "items": [
     {
       "id": "AC-001",
@@ -97,6 +97,124 @@
         "切至下一张后返回"
       ],
       "expected": "框与详情编号对应，三项分数均可见，图片切换同步更新详情，返回抽屉仍保留原筛选和页码。",
+      "active": true
+    },
+    {
+      "id": "AC-008",
+      "requirementId": "REQ-008",
+      "revision": 1,
+      "module": "结果筛选",
+      "title": "批量查询商家",
+      "steps": [
+        "查看商品 83920176 的商家 ID",
+        "将 51001 和另一商家的 ID 分行输入并查询"
+      ],
+      "expected": "示例显示商家 51001，结果包含所填两家商家的命中商品，不包含其他商家。",
+      "active": true
+    },
+    {
+      "id": "AC-009",
+      "requirementId": "REQ-009",
+      "revision": 1,
+      "module": "结果筛选",
+      "title": "批量查询商品",
+      "steps": [
+        "分行输入 83920176、83920165 后查询",
+        "再加商家 51001 查询"
+      ],
+      "expected": "先返回两件，叠加商家后只剩 83920176。",
+      "active": true
+    },
+    {
+      "id": "AC-010",
+      "requirementId": "REQ-010",
+      "revision": 2,
+      "module": "结果筛选",
+      "title": "完整类目路径与任意层级查询",
+      "steps": [
+        "查看商品 83920176 的类目",
+        "分别单独查询箱包、女包、手提包、帆布手提包"
+      ],
+      "expected": "显示箱包 > 女包 > 手提包 > 帆布手提包。四次都能查到该商品，结果不包含所选节点之外的商品。",
+      "active": true
+    },
+    {
+      "id": "AC-011",
+      "requirementId": "REQ-011",
+      "revision": 2,
+      "module": "商品汇总",
+      "title": "列表相似度进度条",
+      "steps": [
+        "查看 83920176 的 DIOR 三项相似度并比较条长与颜色"
+      ],
+      "expected": "0.99 绿色最长，0.86 红色最短，0.95 黄色居中，三个数值均保留。",
+      "active": true
+    },
+    {
+      "id": "AC-012",
+      "requirementId": "REQ-012",
+      "revision": 1,
+      "module": "结果筛选",
+      "title": "相似度双向比较",
+      "steps": [
+        "查询商品 83920176 和 DIOR，设置文字 ≥ 0.99、图形 ≤ 0.86、组合 ≤ 0.95",
+        "将组合改成 ≤ 0.94 再查"
+      ],
+      "expected": "首次匹配，收紧组合上限后不匹配。",
+      "active": true
+    },
+    {
+      "id": "AC-013",
+      "requirementId": "REQ-013",
+      "revision": 1,
+      "module": "结果筛选",
+      "title": "审核时间范围",
+      "steps": [
+        "查看样本的审核时间",
+        "用审核当天作为起止日期查询",
+        "改用送审当天查询审核时间"
+      ],
+      "expected": "审核当日可查到，前一天送审但尚未审核的日期查不到这件商品。",
+      "active": true
+    },
+    {
+      "id": "AC-014",
+      "requirementId": "REQ-014",
+      "revision": 2,
+      "module": "图片详情",
+      "title": "图片相似度进度条",
+      "steps": [
+        "点击商品 83920176 的 DIOR",
+        "核对第一张图的三项数字和进度条"
+      ],
+      "expected": "可见 0.99、0.86、0.93，条色依次为绿、红、黄，长度按本图数值变化。",
+      "active": true
+    },
+    {
+      "id": "AC-015",
+      "requirementId": "REQ-015",
+      "revision": 1,
+      "module": "列表导出",
+      "title": "模拟导出任务",
+      "steps": [
+        "查询有多页匹配的商品",
+        "切换到第二页后点击导出"
+      ],
+      "expected": "显示模拟任务 ID，范围覆盖查询结果全部页，仅含列表数据字段，无图片明细或文件下载。",
+      "active": true
+    },
+    {
+      "id": "AC-016",
+      "requirementId": "REQ-016",
+      "revision": 1,
+      "module": "结果筛选",
+      "title": "送审时间展示和查询",
+      "steps": [
+        "用样本送审当日作为起止日查询",
+        "同时指定实际审核日期",
+        "将送审结束日单独改为送审前一天并清空开始日"
+      ],
+      "expected": "列表显示送审时间。前两次均匹配，最后一次排除此商品。",
       "active": true
     }
   ]

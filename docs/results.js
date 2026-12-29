@@ -20,9 +20,37 @@ export function aggregate(images) {
   return [...groups.values()].sort((a,b)=>b.ids.size-a.ids.size);
 }
 
-export function matches(item, {id='',brand='',min=[]}) {
-  return (!id || item.id===id) && item.top.some(group =>
-    (!brand || brand===group.brand) && min.every((v,i)=>group.maxima[i]>=v));
+export function idSet(raw='') {
+  return new Set(raw.split(/[\r\n]+/).map(s=>s.trim()).filter(Boolean));
+}
+
+export function scoreTone(score) {
+  return score<0.90 ? 'red' : score<0.97 ? 'yellow' : 'green';
+}
+
+function inRange(timestamp, [start,end]=[]) {
+  const day=timestamp.slice(0,10);
+  return (!start || day>=start) && (!end || day<=end);
+}
+
+export function matches(item, {id='', ids=idSet(id), shops=new Set(), category='', submitted, reviewed, brand='', min=[], max=[]}) {
+  return (!ids.size || ids.has(item.id)) && (!shops.size || shops.has(item.shopId))
+    && (!category || item.categories.includes(category))
+    && inRange(item.submitted,submitted) && inRange(item.reviewed,reviewed)
+    && item.top.some(group => (!brand || brand===group.brand) &&
+      group.maxima.every((value,i)=>value>=(min[i]??0) && value<=(max[i]??1)));
+}
+
+const merchants=new Map([
+  ['拾光箱包店','51001'],['晴日眼镜店','51002'],['栀子美妆店','51003'],
+  ['南风皮具店','51004'],['悠然箱包店','51005'],['微风香氛','51006'],['岛屿眼镜店','51007']
+]);
+function classification(name,style) {
+  if(style===8) return ['配饰','眼镜','太阳镜',name.includes('方框')?'方框太阳镜':'复古太阳镜'];
+  if(style===9) return ['美妆','香水','女士香水',name.includes('旅行')?'旅行装香水':name.includes('琥珀')?'木质香水':'花香香水'];
+  if(/购物袋|帆布袋/.test(name)) return ['箱包','日用箱包','购物袋',name.includes('编织')?'编织购物袋':'帆布购物袋'];
+  if(/托特|通勤/.test(name)) return ['箱包','女包','托特包','通勤托特包'];
+  return ['箱包','女包','手提包',name.includes('帆布')?'帆布手提包':name.includes('印花')?'印花手提包':'格纹手提包'];
 }
 
 const seeds=[
@@ -79,6 +107,10 @@ function sample([name,id,shop,total,style,time,plans],p) {
     return img;
   });
   const groups=aggregate(images);
-  return {name,id,shop,total,time,images:images.filter(im=>im.result.length),groups,top:groups.slice(0,3)};
+  const reviewed=`2026-12-${28-Math.floor(p/3)} ${time}`;
+  const submitted=new Date(Date.parse(reviewed.replace(' ','T')+'Z')-(p%2?90:750)*60000)
+    .toISOString().slice(0,19).replace('T',' ');
+  return {name,id,shop,shopId:merchants.get(shop),categories:classification(name,style),
+    submitted,reviewed,total,images:images.filter(im=>im.result.length),groups,top:groups.slice(0,3)};
 }
 export const products=seeds.map(sample).filter(p=>p.top.length);
