@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>项目进度</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./ui/theme.js"></script>
+  <link rel="stylesheet" href="./ui/theme.css">
+  <link rel="stylesheet" href="./ui/progress.css">
+  <script defer src="./ui/progress.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="container masthead-content">
+      <span class="workspace-name">项目工作台</span>
+      <nav class="top-nav" aria-label="顶部导航">
+        <a href="./index.html">工作台</a>
+        <a href="./components.html">组件库</a>
+        <a href="./progress.html" aria-current="page">项目进度</a>
+      </nav>
+      <div class="theme-picker" role="group" aria-label="界面风格"></div>
+    </div>
+  </header>
+  <main class="workspace board">
+    <div class="page-heading">
+      <h1>项目进度</h1>
+      <div class="actions"><span id="sync" role="status"></span><button class="button button-secondary" id="refresh">刷新</button></div>
+    </div>
+    <p id="notice" role="alert"></p>
+    <section class="panel overview" aria-label="当前交接">
+      <div><h2>环节完成度</h2><strong id="total">—</strong><progress max="1" value="0" aria-label="环节完成度"></progress></div>
+      <dl></dl>
+    </section>
+    <section class="panel">
+      <div class="panel-header">
+        <h2>环节进度</h2>
+        <label class="field"><select aria-label="筛选状态"><option value="">全部状态</option></select></label>
+      </div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="各环节进度">
+        <table>
+          <thead><tr><th>任务</th><th>环节</th><th>状态</th><th>进展与验证</th><th>更新时间</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    <p class="source">仅本地可见 · progress/PROJECT_STATUS.md · 页面打开时每 10 秒检查更新</p>
+  </main>
+</body>
+</html>

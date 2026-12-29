@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>品牌模型审核结果 · 合规管理</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./ui/meeting-notes.css">
+  <link rel="stylesheet" href="./ui/prd-dialog.css">
+  <link rel="stylesheet" href="./ui/acceptance.css">
+  <link rel="stylesheet" href="./ui/test-reference.css">
+  <script src="./ui/project-documents.js" defer></script>
+  <script src="./ui/acceptance.js" defer></script>
+  <script src="./ui/test-reference.js" defer></script>
+  <script type="module" src="./review.js"></script>
+  <script src="./ui/meeting-notes-file.js" defer></script>
+  <script src="./ui/meeting-notes.js" defer></script>
+  <script src="./ui/prd-dialog.js" defer></script>
+  <script src="./ui/theme.js"></script>
+  <link rel="stylesheet" href="./ui/theme.css">
+  <link rel="stylesheet" href="./review.css"></head>
+<body>
+  <header class="masthead">
+    <div class="container masthead-content">
+      <span class="workspace-name">商品监管工作台</span>
+      <nav class="top-nav" aria-label="顶部导航">
+        <a href="#brand-results" aria-current="page">合规管理</a>
+        <a href="./components.html">组件库</a>
+        <span data-prd></span>
+        <span data-meeting-notes></span>
+        <button type="button" class="button button-secondary" data-acceptance aria-haspopup="dialog">产品验收</button>
+        <button type="button" class="button button-secondary" data-test-reference aria-haspopup="dialog">测试参考</button>
+        <a class="progress-entry" href="./progress.html">项目进度</a>
+      </nav>
+      <div class="theme-picker" role="group" aria-label="界面风格"></div>
+    </div>
+  </header>
+
+<div class="container workspace workspace-with-sidebar">
+  <aside class="sidebar"><nav aria-label="合规管理">
+    <strong><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 6v5q1 7 9 11 8-4 9-11V6Z M8 12l3 3 5-6"/></svg>合规管理</strong>
+    <a href="#brand-results" aria-current="page">品牌模型审核结果</a>
+  </nav></aside>
+  <main id="brand-results">
+    <div class="intro"><h1>品牌模型审核结果</h1><span>模拟数据</span></div>
+    <form id="query" class="panel filters">
+      <div class="filter-grid">
+        <label class="field">商品 ID<input name="id" type="search" placeholder="输入商品 ID" maxlength="30"></label>
+        <label class="field">命中品牌<select name="brand"><option value="">全部 TOP3 品牌</option></select></label>
+        <label class="field">文字相似度 ≥<input type="number" step="any" min="0" max="1" name="text" placeholder="0 – 1"></label>
+        <label class="field">图形相似度 ≥<input type="number" step="any" min="0" max="1" name="image" placeholder="0 – 1"></label>
+        <label class="field">组合相似度 ≥<input type="number" step="any" min="0" max="1" name="combine" placeholder="0 – 1"></label>
+      </div>
+      <div class="filter-actions"><span>只查询各商品的 TOP3 品牌。同一品牌须同时满足已填写的条件。</span><button type="reset" class="button button-secondary">重置</button><button type="submit" class="button button-primary">查询</button></div>
+    </form>
+    <div class="result-title"><h2>命中商品 <span id="amount"></span></h2><span>按命中图片数排名，三项相似度分别取最高值</span></div>
+    <div class="table-scroll" tabindex="0">
+      <table aria-label="品牌命中结果"><thead><tr><th>商品信息</th><th>品牌 TOP3</th><th>命中图数</th><th>文字相似度</th><th>图形相似度</th><th>组合相似度</th><th>检测时间</th><th>操作</th></tr></thead><tbody id="results"></tbody></table>
+    </div>
+    <div id="list-pages" class="numbers"></div>
+  </main>
+</div>
+<dialog id="drawer" aria-labelledby="gallery-title">
+  <div class="bar"><h2 id="gallery-title">图片详情</h2><button class="x" data-close aria-label="关闭图片详情">×</button></div>
+  <div id="info"></div>
+  <div id="brands" class="view-tabs"></div>
+  <div class="shelf"><p>同图同品牌只计 1 张，三项相似度分别取该图最高值。</p><div id="gallery"></div></div>
+  <div id="photo-pages" class="numbers"></div>
+</dialog>
+<dialog id="viewer" aria-label="大图核对">
+  <div class="bar"><button class="link" data-close>← 返回图片详情</button><b id="photo-title"></b><button class="x" data-close aria-label="关闭大图">×</button></div>
+  <div class="viewer-body">
+    <div class="stage">
+      <div class="tools"><span id="position"></span><label><input id="show" type="checkbox" checked> 显示识别框</label></div>
+      <div class="canvas-wrap"><button class="prev" aria-label="上一张" data-step="-1">‹</button><div class="canvas"><div id="picture"></div></div><button class="next" aria-label="下一张" data-step="1">›</button></div>
+      <div class="zoom"><button data-zoom="-1" aria-label="缩小">−</button><button data-zoom="0" aria-label="恢复原始大小"></button><button data-zoom="1" aria-label="放大">＋</button></div>
+      <div id="film"></div>
+    </div>
+    <div id="detections"></div>
+  </div>
+</dialog>
+</body></html>

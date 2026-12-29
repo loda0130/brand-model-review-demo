@@ -1,0 +1,41 @@
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 本地环境与依赖
+.env
+.env.*
+.local/
+node_modules/
+
+# 日志与临时文件
+*.log
+logs/
+*.tmp
+*.temp
+*.swp
+*.swo
+*.bak
+*~
+.tmp/
+tmp/
+temp/
+
+# 密钥与本地凭据
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+secrets/
+credentials.local.*
+
+# Handoff writer
+/PROJECT_CONTEXT.md.lock
+/PROJECT_CONTEXT.md.*.tmp
+
+# Local project progress
+/progress/PROJECT_STATUS.md

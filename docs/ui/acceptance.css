@@ -1,0 +1,86 @@
+.ac-count:not(:empty) {
+  margin-left: 5px;
+  padding: 1px 5px;
+  background: var(--color-danger);
+  color: var(--color-surface);
+  border-radius: var(--radius-tag);
+  font-size: var(--font-small);
+}
+
+dialog.ac-dialog {
+  width: min(1100px, calc(100% - 24px));
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.ac-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.ac-dialog [hidden], .ac-dialog footer:has(.ac-message:empty):has(.ac-discard[hidden]) {
+  display: none;
+}
+
+.ac-dialog .dialog-heading, .ac-dialog footer {
+  padding: 10px var(--panel-gutter);
+  gap: 6px 14px;
+}
+
+.ac-dialog h2, .ac-message { margin-right: auto; }
+.ac-dialog footer { border-top: 1px solid var(--color-line); }
+.ac-scroll {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px var(--panel-gutter);
+}
+
+.ac-meta, .ac-muted, .ac-history, .ac-steps, .ac-empty {
+  font-size: var(--font-table);
+  color: var(--color-muted);
+}
+
+.ac-stats:not(:empty) { margin-top: 8px; gap: 4px; }
+.ac-private { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: var(--font-table); cursor: pointer; }
+.ac-private input { margin: 0; accent-color: var(--color-primary); }
+.ac-private:has(:checked) { color: var(--color-warning); }
+.ac-stats strong { margin-right: 10px; font-variant-numeric: tabular-nums; }
+.ac-stats .button { padding: 4px 7px; color: var(--color-text); border-radius: var(--radius-control); }
+.ac-stats .button[aria-pressed=true] { color: var(--color-primary); background: var(--color-primary-soft); }
+.ac-filters { margin: 10px 0 12px; }
+.ac-filters .field { max-width: 100%; }
+.ac-filters .field:first-child { max-width: min(100%, 220px); }
+.ac-filters .field:has(input) { flex: 1 1 170px; }
+.ac-empty { text-align: center; padding: 24px 0; }
+.ac-group > summary {
+  padding: 7px 10px;
+  background: var(--color-soft);
+  font-weight: var(--weight-emphasis);
+  cursor: pointer;
+}
+.ac-group > summary button { margin-left: 12px; font-weight: normal; }
+.ac-item { padding: 10px; border-bottom: 1px solid var(--color-line); }
+.ac-item p { margin-top: 4px; white-space: pre-wrap; }
+.ac-item .ac-danger { color: var(--color-danger); background: var(--color-danger-soft); }
+.ac-controls { margin-top: 6px; }
+.ac-controls .field:last-child { flex: 1 1 200px; }
+.ac-history { margin-top: 6px; }
+.ac-history summary { cursor: pointer; width: fit-content; }
+.ac-history p { padding: 6px; background: var(--color-soft); color: var(--color-text); }
+.ac-message { flex: 1 1 160px; }
+
+@media (max-width: 600px) {
+  dialog.ac-dialog { width: calc(100% - 12px); max-width: 100%; max-height: 96dvh; }
+  .ac-scroll, .ac-dialog .dialog-heading, .ac-dialog footer { padding-inline: 10px; }
+  .ac-item { padding-inline: 4px; }
+  .ac-filters .field, .ac-filters .field:first-child { flex: 1 1 130px; max-width: 100%; }
+  .ac-dialog .dialog-heading { gap: 4px 10px; }
+}
+
+@media (max-height: 420px) {
+  .ac-dialog[open] { display: block; overflow: auto; }
+  .ac-scroll { overflow: visible; }
+}

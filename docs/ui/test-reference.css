@@ -1,0 +1,80 @@
+dialog.tr-dialog {
+  width: min(1100px, calc(100% - 16px));
+  max-height: 90vh;
+  max-height: 90dvh;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.tr-dialog[open] {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+.tr-dialog .dialog-heading, .tr-controls:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px var(--panel-gutter);
+}
+.tr-version, .tr-message, .tr-row dt, .tr-id, .tr-type {
+  color: var(--color-muted);
+  font-size: var(--font-table);
+}
+.tr-all { margin-left: auto; }
+.tr-controls:not([hidden]) { align-items: end; }
+.tr-controls .field { flex: 1 1 116px; }
+.tr-controls .field:has(input) { flex: 2 1 180px; }
+.tr-message { padding: 4px var(--panel-gutter); }
+.tr-list {
+  grid-row: 4;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px var(--panel-gutter) 16px;
+}
+.tr-list > details {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  margin-bottom: 10px;
+}
+.tr-list summary { cursor: pointer; padding: 9px 12px; }
+.tr-list > details > summary {
+  background: var(--color-soft);
+  font-weight: var(--weight-emphasis);
+  display: flow-root;
+  list-style: none;
+}
+.tr-list > details > summary::before { content: "▸ "; }
+.tr-list > details[open] > summary::before { content: "▾ "; }
+.tr-list .button-text { min-height: 0; padding: 0 4px; }
+.tr-list > details > summary button { float: right; }
+.tr-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  border-top: 1px solid var(--color-line);
+}
+.tr-row > button { margin: 8px; }
+.tr-row summary:hover { background: var(--color-primary-soft); }
+.tr-row summary span { display: inline-block; vertical-align: top; margin-right: 10px; }
+.tr-id { width: 96px; }
+.tr-priority { width: 42px; color: var(--color-primary); }
+.tr-type { width: 110px; }
+.tr-row dl {
+  margin: 0;
+  padding: 6px 16px 14px 28px;
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 7px;
+}
+.tr-row dd { margin: 0; white-space: pre-wrap; }
+@media (max-width: 760px) {
+  .tr-dialog .dialog-heading, .tr-controls:not([hidden]), .tr-list { padding-inline: 10px; }
+  .tr-row summary .tr-title { display: block; margin-top: 4px; }
+  .tr-row summary span { width: auto; }
+  .tr-row dl { grid-template-columns: 62px minmax(0, 1fr); padding: 8px; }
+}
+@media (max-height: 540px) {
+  .tr-dialog[open] { display: block; overflow: auto; }
+  .tr-list { overflow: visible; }
+}
