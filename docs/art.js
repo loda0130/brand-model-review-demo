@@ -1,6 +1,6 @@
 let uid=0;
 export function art({k,crop,result,id:photo}) {
- const brand=result[0].value.rectanglelabels;
+ const brand=result[0]?.value.rectanglelabels||'';
  const secondary=result[1]?.value.rectanglelabels;
  const id="br-art"+(++uid);
  const colors=["#202d45","#202d45","#795343","#b39677","#28282b","#7b5043","#b39677","#222a37"];

@@ -46,20 +46,21 @@
     <form id="query" class="panel filters">
       <div class="filter-grid">
         <label class="field">商品 ID<textarea name="id" rows="2" placeholder="每行一个 ID"></textarea></label>
+        <label class="field">任务 ID<textarea name="task" rows="2" placeholder="每行一个 ID"></textarea></label>
         <label class="field">商家 ID<textarea name="shop" rows="2" placeholder="每行一个 ID"></textarea></label>
         <label class="field">商品类目<select name="category"><option value="">全部类目</option></select></label>
         <label class="field">命中品牌<select name="brand"><option value="">全部 TOP3 品牌</option></select></label>
-        <div class="field compare"><label for="text">文字相似度</label><select name="textOp" aria-label="文字相似度比较方式"><option value="ge">≥</option><option value="le">≤</option></select><input id="text" type="number" step="any" min="0" max="1" name="text" placeholder="0 – 1"></div>
-        <div class="field compare"><label for="image">图形相似度</label><select name="imageOp" aria-label="图形相似度比较方式"><option value="ge">≥</option><option value="le">≤</option></select><input id="image" type="number" step="any" min="0" max="1" name="image" placeholder="0 – 1"></div>
-        <div class="field compare"><label for="combine">组合相似度</label><select name="combineOp" aria-label="组合相似度比较方式"><option value="ge">≥</option><option value="le">≤</option></select><input id="combine" type="number" step="any" min="0" max="1" name="combine" placeholder="0 – 1"></div>
+        <div class="field compare"><label for="text">文字相似度</label><select name="textOp" aria-label="文字相似度比较方式"><option value="ge">≥</option><option value="le">≤</option></select><input id="text" type="text" name="text" placeholder="0.8-0.95"></div>
+        <div class="field compare"><label for="image">图形相似度</label><select name="imageOp" aria-label="图形相似度比较方式"><option value="ge">≥</option><option value="le">≤</option></select><input id="image" type="text" name="image" placeholder="0.8-0.95"></div>
+        <div class="field compare"><label for="combine">组合相似度</label><select name="combineOp" aria-label="组合相似度比较方式"><option value="ge">≥</option><option value="le">≤</option></select><input id="combine" type="text" name="combine" placeholder="0.8-0.95"></div>
         <div class="field range">送审时间<input type="date" name="submittedFrom" aria-label="送审开始日期">至<input type="date" name="submittedTo" aria-label="送审结束日期"></div>
         <div class="field range">审核时间<input type="date" name="reviewedFrom" aria-label="审核开始日期">至<input type="date" name="reviewedTo" aria-label="审核结束日期"></div>
       </div>
-      <div class="filter-actions"><span>只查询各商品的 TOP3 品牌。同一品牌须同时满足已填写的条件。</span><button type="reset" class="button button-secondary">重置</button><button type="submit" class="button button-primary">查询</button></div>
+      <div class="filter-actions"><span>前三名中同一品牌须满足全部条件。输入 0.8-0.95 可查区间，含两端，忽略 ≥ / ≤。</span><button type="reset" class="button button-secondary">重置</button><button type="submit" class="button button-primary">查询</button></div>
     </form>
-    <div class="result-title"><h2>命中商品 <span id="amount"></span></h2><span>按命中图片数排名，三项相似度分别取最高值</span><button class="button button-secondary" id="export">导出列表</button></div>
+    <div class="result-title"><h2>审核任务 <span id="amount"></span></h2><span>按命中图片数排名，三项相似度分别取最高值</span><button class="button button-secondary" id="export">导出列表</button></div>
     <div class="table-scroll" tabindex="0">
-      <table aria-label="品牌命中结果"><thead><tr><th>商品及商家信息</th><th>品牌 TOP3</th><th>命中图数</th><th>文字相似度</th><th>图形相似度</th><th>组合相似度</th><th>送审时间</th><th>审核时间</th><th>操作</th></tr></thead><tbody id="results"></tbody></table>
+      <table aria-label="品牌命中结果"><thead><tr><th>商品及商家信息</th><th>品牌排名</th><th>命中图数</th><th>文字相似度</th><th>图形相似度</th><th>组合相似度</th><th>OCR 问题</th><th>送审时间</th><th>审核时间</th><th>操作</th></tr></thead><tbody id="results"></tbody></table>
     </div>
     <div id="list-pages" class="numbers"></div>
   </main>
@@ -68,7 +69,7 @@
   <div class="dialog-heading"><h2 id="export-heading">模拟导出任务已创建</h2></div>
   <div class="export-content">
     <p>任务 ID　<strong id="task-number"></strong></p>
-    <p>本次查询共 <b id="export-count"></b> 件商品，仅包含列表字段，不含图片明细。</p>
+    <p>本次查询共 <b id="export-count"></b> 条审核任务，仅包含列表字段，不含图片明细。</p>
     <small>此演示仅生成任务编号，不生成 Excel 文件。</small>
   </div>
   <form method="dialog" class="dialog-actions"><button class="button button-primary">知道了</button></form>

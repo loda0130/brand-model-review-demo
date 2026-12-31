@@ -3,7 +3,7 @@
 ```json
 {
   "projectId": "brand-model-review-demo",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "items": [
     {
       "id": "AC-001",
@@ -32,14 +32,14 @@
     {
       "id": "AC-003",
       "requirementId": "REQ-003",
-      "revision": 1,
+      "revision": 2,
       "module": "商品汇总",
       "title": "按去重图数排名",
       "steps": [
         "查询样本商品 83920176（或具备相同命中数据的商品）",
-        "核对前三名及其分数"
+        "核对前两名及其分数，再筛选 CHANEL"
       ],
-      "expected": "按命中图片数展示 DIOR 32、GUCCI 18、CHANEL 9。DIOR 三项分别为 0.99、0.86、0.95。LV 的 3 张不进入列表，重复框不增加数量。",
+      "expected": "默认展示 DIOR 32、GUCCI 18。筛选 CHANEL 后显示第 3 名 CHANEL 9 张。DIOR 三项分别为 0.99、0.86、0.95。LV 的 3 张不进入列表，重复框不增加数量。",
       "active": true
     },
     {
@@ -215,6 +215,42 @@
         "将送审结束日单独改为送审前一天并清空开始日"
       ],
       "expected": "列表显示送审时间。前两次均匹配，最后一次排除此商品。",
+      "active": true
+    },
+    {
+      "id": "AC-017",
+      "requirementId": "REQ-017",
+      "revision": 1,
+      "module": "结果筛选",
+      "title": "相似度区间",
+      "steps": [
+        "任务 920001 文字填 0.99-0.99、图形填 0.8-0.86、组合填 0.9-0.95 后查询，再颠倒组合上下限。"
+      ],
+      "expected": "首次命中 DIOR，反向区间提示错误。",
+      "active": true
+    },
+    {
+      "id": "AC-018",
+      "requirementId": "REQ-018",
+      "revision": 1,
+      "module": "审核结果",
+      "title": "任务 ID 批量查询",
+      "steps": [
+        "查询商品 83920165，再分行填入任务 920001 和 920014，查询后打开详情。"
+      ],
+      "expected": "先有两条任务，交集仅保留 920014，详情显示该任务的 PRADA 结果。",
+      "active": true
+    },
+    {
+      "id": "AC-019",
+      "requirementId": "REQ-019",
+      "revision": 1,
+      "module": "图片详情",
+      "title": "OCR 问题",
+      "steps": [
+        "核对 920001 列表与首图、大图，查看 920002 和 920003 的全部命中。"
+      ],
+      "expected": "920001 分别为 7、4、3 张，首图三类同时出现且仅有两个品牌框。920002 无问题，920003 第三页首图仅有 OCR 问题。",
       "active": true
     }
   ]

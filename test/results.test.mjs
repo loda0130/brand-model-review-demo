@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {products,aggregate,matches,idSet,scoreTone} from '../docs/results.js';
+import {products,aggregate,matches,idSet,scoreTone,scoreRange,visibleBrands,ocrCounts} from '../docs/results.js';
 const p=products[0];
 test('批量 ID 按行去重，同字段并集、不同字段交集',()=>{
   const ids=idSet(' 83920176\r\n\n83920165\n83920176 ');
@@ -47,4 +47,32 @@ test('图片坐标在视口内，支持近百图商品',()=>{
   for(const item of products) for(const im of item.images) for(const {value:r} of im.result){
     assert(r.x>=0&&r.y>=0&&r.x+r.width<=100&&r.y+r.height<=100);
   }
+});
+
+test('三维区间含边界，单值保留比较方式，非法输入拒绝',()=>{
+  assert.deepEqual(scoreRange(' 0.8 - 0.95 ','le'),[.8,.95]);
+  assert.deepEqual(scoreRange('.9','le'),[0,.9]);
+  assert.deepEqual(scoreRange('0.9'),[.9,1]);
+  assert.deepEqual(scoreRange('0-1'),[0,1]);
+  for(const raw of ['1-0','-1','1.1','0.9-','0-1-2','abc'])assert.equal(scoreRange(raw),null);
+  const bounds=p.top[0].maxima.map(x=>scoreRange(x+'-'+x));
+  assert(matches(p,{min:bounds.map(b=>b[0]),max:bounds.map(b=>b[1])}));
+});
+test('任务独立且可与商品 ID 取交集',()=>{
+  assert.equal(new Set(products.map(x=>x.taskId)).size,products.length);
+  const ids=idSet('83920165');
+  assert.equal(products.filter(x=>matches(x,{ids})).length,2);
+  assert.deepEqual(products.filter(x=>matches(x,{ids,taskIds:idSet('920014\n920001')})),[products.at(-1)]);
+});
+test('OCR 同图同类只计一次，包含无品牌的图片',()=>{
+  assert.deepEqual([...ocrCounts([{ocr:['含中文','含中文','含网址']},{ocr:['含网址']}])],[['含中文',1],['含网址',2]]);
+  assert.equal(products[1].ocr.size,0);
+  assert(products[2].images.some(im=>!im.result.length && im.ocr.length));
+  for(const task of products)assert.deepEqual(ocrCounts(task.images),task.ocr);
+});
+test('列表最多两个品牌，筛选仍可看到排名第三的命中品牌',()=>{
+  assert(products.every(x=>visibleBrands(x).length<=2));
+  assert(products.filter(x=>visibleBrands(x).length===1).length>products.length/2);
+  assert.deepEqual(visibleBrands(p),p.top.slice(0,2));
+  assert(visibleBrands(p,{brand:'CHANEL'}).includes(p.top[2]));
 });

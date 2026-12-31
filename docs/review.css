@@ -26,11 +26,11 @@ body:has(#drawer[open]) {overflow:hidden}
 .result-title{margin:20px 0 14px;flex-wrap:wrap}
 #amount,#info>span b,.link{color:var(--qn-link)}
 #amount{margin-left:5px}
-#brand-results table{min-width:985px}
-#brand-results th:first-child{width:30%}
-#brand-results th:nth-child(2){width:11%}
-#brand-results th:nth-child(3){width:8%}
-#brand-results th:nth-child(9){width:8%}
+#brand-results table{min-width:1000px}
+#brand-results th:first-child{width:28%}
+#brand-results th:nth-child(2){width:9%}
+#brand-results th:nth-child(3){width:7%}
+#brand-results th:nth-child(10){width:7%}
 #brand-results .product{gap:12px}
 #brand-results .product .thumb{width:92px}
 #brand-results .product small:last-child{word-break:keep-all;text-wrap:balance}
@@ -42,7 +42,7 @@ body:has(#drawer[open]) {overflow:hidden}
 .track.red i{background:#e5484d}
 .track.green i{background:#1eb47c}
 .track.yellow i{background:#efb526}
-#brand-results :is(td,th){vertical-align:middle;padding:8px;text-align:center}
+#brand-results :is(td,th){vertical-align:middle;padding:8px 4px;text-align:center}
 #brand-results :is(td,th):is(:first-child,:nth-child(2)){text-align:left}
 #brand-results th{background:var(--qn-fill);color:#394252}
 #brand-results .line{height:34px;display:flex;align-items:center;justify-content:center;gap:8px}
@@ -122,8 +122,7 @@ small{display:block;margin-top:3px;font-size:12px}
 .no-box .box{display:none}
 @media(min-width:901px){.workspace.workspace-with-sidebar{padding-top:0}#brand-results{padding-top:22px}.sidebar{padding-top:16px}}
 @media(min-width:1221px){
- #query .field:has([name=category]){grid-column:span 4}
- #query .field:has([name=shop]){grid-column:span 2}
+ #query .field:has(textarea){grid-column:span 2}
 }
 @media(max-width:1220px){#query .field:not(.compare){grid-column:span 6}}
 @media(max-width:900px){.sidebar nav{flex-direction:row;align-items:center}.sidebar strong{display:none}.viewer-body{grid-template-columns:minmax(0,1fr) 265px}#drawer{--pad:14px}}
@@ -158,4 +157,13 @@ small{display:block;margin-top:3px;font-size:12px}
  #info{margin-top:10px;padding-block:8px}
  .shelf{padding-block:8px}
  #photo-pages{padding-block:9px}
+}
+
+#brand-results .table-scroll{overflow-x:auto}
+#brand-results th:nth-child(7){width:9%}
+#brand-results .issues{line-height:1.9;white-space:nowrap;font-size:13px}
+.ocr{display:block;font-size:13px;line-height:1.6;color:var(--qn-muted);margin:8px 0}
+.tile .ocr{margin:8px 12px 0;text-align:left}
+@media(min-width:721px) and (max-width:1220px){
+  #query .field:has(textarea){grid-column:span 4}
 }

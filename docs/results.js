@@ -33,12 +33,39 @@ function inRange(timestamp, [start,end]=[]) {
   return (!start || day>=start) && (!end || day<=end);
 }
 
-export function matches(item, {id='', ids=idSet(id), shops=new Set(), category='', submitted, reviewed, brand='', min=[], max=[]}) {
-  return (!ids.size || ids.has(item.id)) && (!shops.size || shops.has(item.shopId))
+export function scoreRange(raw,op='ge') {
+  if(!raw.trim())return [0,1];
+  const parts=raw.split('-').map(t=>t.trim());
+  if(parts.length>2 || parts.some(t=>!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(t) || Number(t)>1))return null;
+  const [a,b]=parts.map(Number);
+  if(b!==undefined)return a<=b?[a,b]:null;
+  return op==='le'?[0,a]:[a,1];
+}
+
+export function ocrCounts(images) {
+  const counts=new Map();
+  for(const image of images){
+    for(const issue of new Set(image.ocr))counts.set(issue,(counts.get(issue)||0)+1);
+  }
+  return counts;
+}
+
+function brandMatches(group,{brand='',min=[],max=[]}) {
+  return (!brand || brand===group.brand) &&
+    group.maxima.every((value,i)=>value>=(min[i]??0) && value<=(max[i]??1));
+}
+
+export function visibleBrands(item,filters={}) {
+  const first=item.top.slice(0,2);
+  if(item.top.length<3 || first.some(g=>brandMatches(g,filters)))return first;
+  return [first[0],item.top[2]];
+}
+
+export function matches(item, {taskIds=new Set(), id='', ids=idSet(id), shops=new Set(), category='', submitted, reviewed, ...filters}) {
+  return (!taskIds.size || taskIds.has(item.taskId)) && (!ids.size || ids.has(item.id)) && (!shops.size || shops.has(item.shopId))
     && (!category || item.categories.includes(category))
     && inRange(item.submitted,submitted) && inRange(item.reviewed,reviewed)
-    && item.top.some(group => (!brand || brand===group.brand) &&
-      group.maxima.every((value,i)=>value>=(min[i]??0) && value<=(max[i]??1)));
+    && item.top.some(group=>brandMatches(group,filters));
 }
 
 const merchants=new Map([
@@ -71,6 +98,8 @@ seeds.push(
   ["格纹手拎包","83919908","南风皮具店","33",5,"09:12:07",[["DIOR",12,"0.93","0.92","0.90"]]]
 );
 
+seeds.push([...seeds[1].slice(0,5),'08:53:00',[['PRADA',8,'0.94','0.78','0.86']]]);
+
 const crops = [[0,0,600,400],[112,126,316,200],[0,0,600,400],[150,55,440,280],
   [22,70,495,315],[80,122,365,233],[0,0,600,400],[116,112,334,213]];
 function box(brand, values, n, rect, crop, type='text') {
@@ -95,14 +124,15 @@ function sample([name,id,shop,total,style,time,plans],p) {
   });
   const images=slots.map((hits,i)=>{
     const label=(i<5?'主图 ':i<12?'规格图 ':'详情图 ')+String(i<5?i+1:i<12?i-4:i-11).padStart(2,'0');
-    if(!hits.length) return {id:i,label,result:[]};
+    const ocr=p%3===1 || (p===0 && !hits.length) ? [] : ['含中文','含马赛克','含网址'].filter((_,j)=>(i+p)%[7,13,19][j]===0);
+    if(!hits.length && !ocr.length) return {id:i,label,result:[],ocr};
     if(!p && !i) hits.splice(0,1,{brand:'DIOR',values:[.99,.78,.91]},{brand:'DIOR',values:[.94,.86,.93]});
     const k=style>=8?style:hits.length===2?0:1+((i+style+6)%7);
     const crop=crops[k]||crops[0];
     const rect=k===9?[219,203,162,55]:k===8?[136,175,125,43]:k===0?[142,213,188,57]:[203,215,188,57];
     const result=hits.map(({brand,values},n)=>box(brand,values,n+1,n?[418,266,114,45]:rect,crop,
       k===8?'text_image':'text'));
-    const img={id:i,label,k,crop,result};
+    const img={id:i,label,k,crop,result,ocr};
     img.groups=aggregate([img]);
     return img;
   });
@@ -110,7 +140,7 @@ function sample([name,id,shop,total,style,time,plans],p) {
   const reviewed=`2026-12-${28-Math.floor(p/3)} ${time}`;
   const submitted=new Date(Date.parse(reviewed.replace(' ','T')+'Z')-(p%2?90:750)*60000)
     .toISOString().slice(0,19).replace('T',' ');
-  return {name,id,shop,shopId:merchants.get(shop),categories:classification(name,style),
-    submitted,reviewed,total,images:images.filter(im=>im.result.length),groups,top:groups.slice(0,3)};
+  return {name,id,taskId:String(920001+p),ocr:ocrCounts(images),shop,shopId:merchants.get(shop),categories:classification(name,style),
+    submitted,reviewed,total,images:images.filter(im=>im.result.length||im.ocr.length),groups,top:groups.slice(0,3)};
 }
 export const products=seeds.map(sample).filter(p=>p.top.length);

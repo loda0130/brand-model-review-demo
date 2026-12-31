@@ -1,4 +1,4 @@
-import {products,matches,dimensions,idSet,scoreTone} from './results.js';
+import {products,matches,scoreRange,visibleBrands,dimensions,idSet,scoreTone} from './results.js';
 import {art} from './art.js';
 
 const $=s=>document.querySelector(s);
@@ -7,7 +7,7 @@ const fixed=v=>v.toFixed(2);
 const labels=['文字','图形','组合'];
 const types={text:'文字标',image:'图形标',text_image:'图文组合标',brand_design:'品牌设计元素'};
 const size=6;
-let list=products, item, brand, photos, index, active, scale;
+let applied={}, list=products, item, brand, photos, index, active, scale;
 const thumb=im=>`<span class="thumb">${art(im)}</span>`;
 const score=v=>`<span class="metric">${fixed(v)}<span aria-hidden="true" class="track ${scoreTone(v)}"><i style="width:${v*100}%"></i></span></span>`;
 const trio=(values,sources)=>`<span class="trio">${values.map((v,i)=>`<span>${labels[i]}${score(v)}${sources?`来自框 ${sources[i].id}`:''}</span>`).join('')}</span>`;
@@ -38,19 +38,23 @@ function pager(target,total,current,go,unit){
   add('下一页',current+1,current===count);
 }
 
+const ocrDetail=im=>'<span class="ocr">OCR 问题 · '+(im.ocr.join('、')||'无')+'</span>';
+
 function showList(page=1){
   $('#amount').textContent=list.length;
   $('#export').disabled=!list.length;
   $('#results').innerHTML=list.slice((page-1)*size,page*size).map(p=>{
-    const col=fn=>`<td>${p.top.map((g,i)=>`<div class="line">${fn(g,i)}</div>`).join('')}</td>`;
-    return `<tr data-id="${p.id}">
-    <td><div class="product">${thumb(p.images[0])}<div><b>${p.name}</b><small>商品 ID ${p.id} · ${p.total} 张图</small><small>${p.shop} · 商家 ID ${p.shopId}</small><small>${p.categories.join(' › ')}</small></div></div></td>
+    const shown=visibleBrands(p,applied);
+    const col=fn=>`<td>${shown.map(g=>`<div class="line">${fn(g,p.top.indexOf(g))}</div>`).join('')}</td>`;
+    return `<tr data-id="${p.id}" data-task="${p.taskId}">
+    <td><div class="product">${thumb(p.images[0])}<div><b>${p.name}</b><small>任务 ID ${p.taskId}</small><small>商品 ID ${p.id} · ${p.total} 张图</small><small>${p.shop} · 商家 ID ${p.shopId}</small><small>${p.categories.join(' › ')}</small></div></div></td>
     ${col((g,i)=>`<span class="rank">${i+1}</span><button class="link" data-brand="${g.brand}">${g.brand}</button>`)}
     ${col(g=>g.ids.size)}${labels.map((_,j)=>col(g=>score(g.maxima[j]))).join('')}
+    <td class="issues">${[...p.ocr].map(([issue,count])=>`<div>${issue} ${count} 张</div>`).join("")||"无"}</td>
     ${[p.submitted,p.reviewed].map(time=>`<td><small>${time.replace(' ','<br>')}</small></td>`).join('')}
     <td><button class="link" data-brand="">图片详情</button></td></tr>`;
-  }).join('') || '<tr><td class="empty-state" colspan="9">没有匹配的商品，请调整条件或重置筛选</td></tr>';
-  pager($('#list-pages'),list.length,page,n=>{showList(n);window.scrollTo(0,0)},'件');
+  }).join('') || '<tr><td class="empty-state" colspan="10">没有匹配的商品，请调整条件或重置筛选</td></tr>';
+  pager($('#list-pages'),list.length,page,n=>{showList(n);window.scrollTo(0,0)},'条');
 }
 for(const name of [...new Set(products.flatMap(p=>p.top.map(g=>g.brand)))].sort()){
   form.elements.brand.add(new Option(name,name));
@@ -63,7 +67,12 @@ for(const [name,path] of [...categories].sort((a,b)=>a[1].localeCompare(b[1],'zh
   form.elements.category.add(new Option(path,name));
 }
 const timeFields=['submitted','reviewed'];
+const scoreKeys=['text','image','combine'];
 function validateRanges(){
+  for(const key of scoreKeys){
+    const input=form.elements[key];
+    input.setCustomValidity(scoreRange(input.value)?'':'请输入 0 到 1 的数值或从小到大的区间，如 0.8-0.95');
+  }
   for(const key of timeFields){
     const start=form.elements[key+'From'], end=form.elements[key+'To'];
     end.setCustomValidity(start.value && end.value && start.value>end.value?'结束日期不能早于开始日期':'');
@@ -75,16 +84,19 @@ form.onsubmit=e=>{
   validateRanges();
   if(!form.reportValidity())return;
   const data=new FormData(form);
-  const filters={ids:idSet(data.get('id')), shops:idSet(data.get('shop')),category:data.get('category'),
+  const filters={taskIds:idSet(data.get('task')),ids:idSet(data.get('id')), shops:idSet(data.get('shop')),category:data.get('category'),
     brand:data.get('brand'),min:[],max:[]};
   for(const key of timeFields)filters[key]=[data.get(key+'From'),data.get(key+'To')];
-  ['text','image','combine'].forEach((key,i)=>{
-    if(data.get(key)!=='')filters[data.get(key+'Op')==='le'?'max':'min'][i]=Number(data.get(key));
+  scoreKeys.forEach((key,i)=>{
+    [filters.min[i],filters.max[i]]=scoreRange(data.get(key),data.get(key+'Op'));
   });
+  applied=filters;
   list=products.filter(p=>matches(p,filters));
   showList();
 };
 form.onreset=()=>{
+  applied={};
+  for(const key of scoreKeys)form.elements[key].setCustomValidity('');
   for(const key of timeFields)form.elements[key+'To'].setCustomValidity('');
   list=products;
   showList();
@@ -99,8 +111,8 @@ $('#export').onclick=()=>{
 $('#results').onclick=e=>{
   const button=e.target.closest('[data-brand]');
   if(!button)return;
-  item=products.find(p=>p.id===button.closest('tr').dataset.id);
-  $('#info').innerHTML=`${thumb(item.images[0])}<div><b>${item.name}</b><small>商品 ID ${item.id}　·　${item.shop}</small></div><span>检测 ${item.total} 张　<b>命中 ${item.images.length} 张</b></span>`;
+  item=products.find(p=>p.taskId===button.closest('tr').dataset.task);
+  $('#info').innerHTML=`${thumb(item.images[0])}<div><b>${item.name}</b><small>任务 ID ${item.taskId} · 商品 ID ${item.id}　·　${item.shop}</small></div><span>检测 ${item.total} 张　<b>命中 ${item.images.length} 张</b></span>`;
   selectBrand(button.dataset.brand);
   drawer.showModal();
 };
@@ -131,7 +143,7 @@ function showImages(page=1){
     const groups=im.groups.filter(g=>!brand||brand===g.brand);
     return `<button class="tile" data-photo="${start+i}">
     <span class="image"><span class="crop" style="--ratio:${im.crop[2]/im.crop[3]}">${frame(im)}</span><span class="tag">${im.label}</span></span>
-    ${groups.map(g=>`<span class="tile-summary"><span class="split"><b>${g.brand}</b><small>${im.result.filter(h=>h.value.rectanglelabels===g.brand).length} 处命中</small></span>${trio(g.maxima)}</span>`).join('')}</button>`;
+    ${ocrDetail(im)}${groups.map(g=>`<span class="tile-summary"><span class="split"><b>${g.brand}</b><small>${im.result.filter(h=>h.value.rectanglelabels===g.brand).length} 处命中</small></span>${trio(g.maxima)}</span>`).join('')}</button>`;
   }).join('');
   $('.shelf').scrollTop=0;
   pager($('#photo-pages'),photos.length,page,showImages,'张');
@@ -172,12 +184,12 @@ function showPhoto(n){
   $('.next').disabled=n===photos.length-1;
   const start=Math.max(0,Math.min(n-2,photos.length-6));
   $('#film').innerHTML=photos.slice(start,start+6).map((img,i)=>`<button aria-label="${img.label}" data-jump="${i+start}" aria-pressed="${i+start===n}">${art(img)}</button>`).join('');
-  $('#detections').innerHTML=`<div class="split"><h2>本图识别结果</h2><small>${im.groups.length} 个品牌 · ${im.result.length} 处</small></div>`+
+  $('#detections').innerHTML=`<div class="split"><h2>本图识别结果</h2><small>${im.groups.length} 个品牌 · ${im.result.length} 处</small></div>${ocrDetail(im)}`+
     im.result.map(h=>`<button class="hit" data-box="${h.id}"><span class="split"><b><i>${h.id}</i> ${h.value.rectanglelabels}</b><small>${types[h.logo_type]}</small></span>
       <small>Logo 识别分　${fixed(h.score)}</small>${trio(dimensions.map(key=>h[key]))}</button>`).join('')+
     im.groups.map(g=>`<div class="summary"><div class="split"><b>${g.brand} · 本图汇总</b><small>计 1 张</small></div>${trio(g.maxima,g.sources)}</div>`).join('');
   $('#detections').scrollTop=0;
-  selectHit((im.result.find(h=>h.value.rectanglelabels===brand)||im.result[0]).id);
+  if(im.result.length)selectHit((im.result.find(h=>h.value.rectanglelabels===brand)||im.result[0]).id);
   zoom(1);
 }
 $('#show').onchange=e=>$('#picture').classList.toggle('no-box',!e.target.checked);
