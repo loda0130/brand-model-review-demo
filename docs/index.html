@@ -50,13 +50,21 @@
         <label class="field">商家 ID<textarea name="shop" rows="2" placeholder="每行一个 ID"></textarea></label>
         <label class="field">商品类目<select name="category"><option value="">全部类目</option></select></label>
         <label class="field">命中品牌<select name="brand"><option value="">全部 TOP3 品牌</option></select></label>
-        <div class="field compare"><label for="text">文字相似度</label><select name="textOp" aria-label="文字相似度比较方式"><option value="ge">≥</option><option value="le">≤</option></select><input id="text" type="text" name="text" placeholder="0.8-0.95"></div>
-        <div class="field compare"><label for="image">图形相似度</label><select name="imageOp" aria-label="图形相似度比较方式"><option value="ge">≥</option><option value="le">≤</option></select><input id="image" type="text" name="image" placeholder="0.8-0.95"></div>
-        <div class="field compare"><label for="combine">组合相似度</label><select name="combineOp" aria-label="组合相似度比较方式"><option value="ge">≥</option><option value="le">≤</option></select><input id="combine" type="text" name="combine" placeholder="0.8-0.95"></div>
+        <div class="field compare"><label for="text">文字相似度</label><input id="text" name="text" type="text" inputmode="decimal" aria-label="文字相似度下限" placeholder="下限"><span aria-hidden="true">-</span><input id="textMax" name="textMax" type="text" inputmode="decimal" aria-label="文字相似度上限" placeholder="上限"></div>
+        <div class="field compare"><label for="image">图形相似度</label><input id="image" name="image" type="text" inputmode="decimal" aria-label="图形相似度下限" placeholder="下限"><span aria-hidden="true">-</span><input id="imageMax" name="imageMax" type="text" inputmode="decimal" aria-label="图形相似度上限" placeholder="上限"></div>
+        <div class="field compare"><label for="combine">组合相似度</label><input id="combine" name="combine" type="text" inputmode="decimal" aria-label="组合相似度下限" placeholder="下限"><span aria-hidden="true">-</span><input id="combineMax" name="combineMax" type="text" inputmode="decimal" aria-label="组合相似度上限" placeholder="上限"></div>
         <div class="field range">送审时间<input type="date" name="submittedFrom" aria-label="送审开始日期">至<input type="date" name="submittedTo" aria-label="送审结束日期"></div>
         <div class="field range">审核时间<input type="date" name="reviewedFrom" aria-label="审核开始日期">至<input type="date" name="reviewedTo" aria-label="审核结束日期"></div>
+        <div class="ocr-filter" role="group" aria-label="OCR 问题">
+          <span>OCR 问题</span>
+          <label><input type="checkbox" name="ocr" value="无">无</label>
+          <label><input type="checkbox" name="ocr" value="含中文">含中文</label>
+          <label><input type="checkbox" name="ocr" value="含马赛克">含马赛克</label>
+          <label><input type="checkbox" name="ocr" value="含网址">含网址</label>
+          <small>多选时匹配任一项</small>
+        </div>
       </div>
-      <div class="filter-actions"><span>前三名中同一品牌须满足全部条件。输入 0.8-0.95 可查区间，含两端，忽略 ≥ / ≤。</span><button type="reset" class="button button-secondary">重置</button><button type="submit" class="button button-primary">查询</button></div>
+      <div class="filter-actions"><span>前三名中同一品牌须满足全部条件。相似度范围为 0 至 1，含上下限，可只填一侧。</span><button type="reset" class="button button-secondary">重置</button><button type="submit" class="button button-primary">查询</button></div>
     </form>
     <div class="result-title"><h2>审核任务 <span id="amount"></span></h2><span>按命中图片数排名，三项相似度分别取最高值</span><button class="button button-secondary" id="export">导出列表</button></div>
     <div class="table-scroll" tabindex="0">
@@ -68,7 +76,7 @@
 <dialog id="export-result" aria-labelledby="export-heading">
   <div class="dialog-heading"><h2 id="export-heading">模拟导出任务已创建</h2></div>
   <div class="export-content">
-    <p>任务 ID　<strong id="task-number"></strong></p>
+    <p><span id="export-task"></span></p>
     <p>本次查询共 <b id="export-count"></b> 条审核任务，仅包含列表字段，不含图片明细。</p>
     <small>此演示仅生成任务编号，不生成 Excel 文件。</small>
   </div>

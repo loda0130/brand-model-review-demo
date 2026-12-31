@@ -49,13 +49,18 @@ test('图片坐标在视口内，支持近百图商品',()=>{
   }
 });
 
-test('三维区间含边界，单值保留比较方式，非法输入拒绝',()=>{
-  assert.deepEqual(scoreRange(' 0.8 - 0.95 ','le'),[.8,.95]);
-  assert.deepEqual(scoreRange('.9','le'),[0,.9]);
-  assert.deepEqual(scoreRange('0.9'),[.9,1]);
-  assert.deepEqual(scoreRange('0-1'),[0,1]);
-  for(const raw of ['1-0','-1','1.1','0.9-','0-1-2','abc'])assert.equal(scoreRange(raw),null);
-  const bounds=p.top[0].maxima.map(x=>scoreRange(x+'-'+x));
+test('双框支持单侧、空值及闭区间，拒绝越界和反向输入',()=>{
+  assert.deepEqual(scoreRange('0.8','0.95'),[.8,.95]);
+  assert.deepEqual(scoreRange('','.9'),[0,.9]);
+  assert.deepEqual(scoreRange('0.9',''),[.9,1]);
+  assert.deepEqual(scoreRange('',''),[0,1]);
+  assert.deepEqual(scoreRange('0','1.00'),[0,1]);
+  assert.equal(scoreRange('1','0'),null);
+  for(const raw of ['-1','1.1','0.9-','0-1-2','abc','.','1e0']){
+    assert.equal(scoreRange(raw,''),null);
+    assert.equal(scoreRange('',raw),null);
+  }
+  const bounds=p.top[0].maxima.map(x=>scoreRange(String(x),String(x)));
   assert(matches(p,{min:bounds.map(b=>b[0]),max:bounds.map(b=>b[1])}));
 });
 test('任务独立且可与商品 ID 取交集',()=>{
@@ -75,4 +80,15 @@ test('列表最多两个品牌，筛选仍可看到排名第三的命中品牌',
   assert(products.filter(x=>visibleBrands(x).length===1).length>products.length/2);
   assert.deepEqual(visibleBrands(p),p.top.slice(0,2));
   assert(visibleBrands(p,{brand:'CHANEL'}).includes(p.top[2]));
+});
+
+test('OCR 多选按任务取并集，无仅匹配整条任务没有问题，跨字段取交集',()=>{
+  const idsFor=(ocr,other={})=>products.filter(x=>matches(x,{ocr,...other})).map(x=>x.taskId);
+  assert.equal(idsFor([]).length,products.length);
+  assert.deepEqual(idsFor(['无']),['920002','920005','920008','920011','920014']);
+  const taskIds=idSet('920004\n920005\n920006\n920007');
+  assert.deepEqual(idsFor(['含中文','含网址'],{taskIds}),['920004','920007']);
+  assert.deepEqual(idsFor(['无','含马赛克'],{taskIds}),['920005','920006']);
+  assert.deepEqual(idsFor(['含中文','含网址'],{brand:'DIOR',id:'83920176'}),['920001']);
+  assert.deepEqual(idsFor(['无'],{id:'83920176'}),[]);
 });

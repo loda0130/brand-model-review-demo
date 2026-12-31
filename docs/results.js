@@ -33,13 +33,14 @@ function inRange(timestamp, [start,end]=[]) {
   return (!start || day>=start) && (!end || day<=end);
 }
 
-export function scoreRange(raw,op='ge') {
-  if(!raw.trim())return [0,1];
-  const parts=raw.split('-').map(t=>t.trim());
-  if(parts.length>2 || parts.some(t=>!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(t) || Number(t)>1))return null;
-  const [a,b]=parts.map(Number);
-  if(b!==undefined)return a<=b?[a,b]:null;
-  return op==='le'?[0,a]:[a,1];
+export function validScore(value) {
+  return /^(?:0(?:\.\d*)?|1(?:\.0*)?|\.\d+)$/.test(value);
+}
+
+export function scoreRange(lower,upper) {
+  if((lower && !validScore(lower)) || (upper && !validScore(upper)))return null;
+  const min=lower===''?0:Number(lower), max=upper===''?1:Number(upper);
+  return min<=max?[min,max]:null;
 }
 
 export function ocrCounts(images) {
@@ -61,8 +62,9 @@ export function visibleBrands(item,filters={}) {
   return [first[0],item.top[2]];
 }
 
-export function matches(item, {taskIds=new Set(), id='', ids=idSet(id), shops=new Set(), category='', submitted, reviewed, ...filters}) {
+export function matches(item, {taskIds=new Set(), id='', ids=idSet(id), shops=new Set(), ocr=[], category='', submitted, reviewed, ...filters}) {
   return (!taskIds.size || taskIds.has(item.taskId)) && (!ids.size || ids.has(item.id)) && (!shops.size || shops.has(item.shopId))
+    && (!ocr.length || ocr.some(issue=>issue==='无' ? item.ocr.size===0 : item.ocr.has(issue)))
     && (!category || item.categories.includes(category))
     && inRange(item.submitted,submitted) && inRange(item.reviewed,reviewed)
     && item.top.some(group=>brandMatches(group,filters));
@@ -122,9 +124,12 @@ function sample([name,id,shop,total,style,time,plans],p) {
       slots[index].push({brand,values});
     }
   });
+  // Single-issue samples make each filter distinguishable.
+  const onlyIssue={3:'含中文',5:'含马赛克',6:'含网址'}[p];
   const images=slots.map((hits,i)=>{
     const label=(i<5?'主图 ':i<12?'规格图 ':'详情图 ')+String(i<5?i+1:i<12?i-4:i-11).padStart(2,'0');
-    const ocr=p%3===1 || (p===0 && !hits.length) ? [] : ['含中文','含马赛克','含网址'].filter((_,j)=>(i+p)%[7,13,19][j]===0);
+    const ocr=p%3===1 || (p===0 && !hits.length) ? [] : ['含中文','含马赛克','含网址'].filter((issue,j)=>
+      (!onlyIssue || issue===onlyIssue) && (i+p)%[7,13,19][j]===0);
     if(!hits.length && !ocr.length) return {id:i,label,result:[],ocr};
     if(!p && !i) hits.splice(0,1,{brand:'DIOR',values:[.99,.78,.91]},{brand:'DIOR',values:[.94,.86,.93]});
     const k=style>=8?style:hits.length===2?0:1+((i+style+6)%7);

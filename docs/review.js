@@ -1,4 +1,4 @@
-import {products,matches,scoreRange,visibleBrands,dimensions,idSet,scoreTone} from './results.js';
+import {products,matches,validScore,scoreRange,visibleBrands,dimensions,idSet,scoreTone} from './results.js';
 import {art} from './art.js';
 
 const $=s=>document.querySelector(s);
@@ -40,6 +40,28 @@ function pager(target,total,current,go,unit){
 
 const ocrDetail=im=>'<span class="ocr">OCR 问题 · '+(im.ocr.join('、')||'无')+'</span>';
 
+function copyId(label,value,exportTask=false){
+  return `<span class="id-field">${label} ID <span${exportTask?' id="task-number"':''}>${value}</span><button type="button" class="copy-id" aria-label="复制${label} ID" title="复制${label} ID">
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="5.5" y="5.5" width="8.5" height="9" rx="1.5"/><path d="M3.5 10.5H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5"/></svg>
+    <span role="status"></span></button></span>`;
+}
+
+document.addEventListener('click',async e=>{
+  const button=e.target.closest('.copy-id');
+  if(!button)return;
+  const source=button.previousElementSibling;
+  const status=button.querySelector('[role=status]');
+  try{
+    await navigator.clipboard.writeText(source.textContent);
+    status.textContent='已复制';
+  }catch{
+    window.getSelection().selectAllChildren(source);
+    status.textContent='请手动复制';
+  }
+  clearTimeout(button.feedbackTimer);
+  button.feedbackTimer=setTimeout(()=>{status.textContent=''},1800);
+});
+
 function showList(page=1){
   $('#amount').textContent=list.length;
   $('#export').disabled=!list.length;
@@ -47,7 +69,7 @@ function showList(page=1){
     const shown=visibleBrands(p,applied);
     const col=fn=>`<td>${shown.map(g=>`<div class="line">${fn(g,p.top.indexOf(g))}</div>`).join('')}</td>`;
     return `<tr data-id="${p.id}" data-task="${p.taskId}">
-    <td><div class="product">${thumb(p.images[0])}<div><b>${p.name}</b><small>任务 ID ${p.taskId}</small><small>商品 ID ${p.id} · ${p.total} 张图</small><small>${p.shop} · 商家 ID ${p.shopId}</small><small>${p.categories.join(' › ')}</small></div></div></td>
+    <td><div class="product">${thumb(p.images[0])}<div><b>${p.name}</b><small>${copyId('任务',p.taskId)}</small><small>${copyId('商品',p.id)} · ${p.total} 张图</small><small>${p.shop} · ${copyId('商家',p.shopId)}</small><small>${p.categories.join(' › ')}</small></div></div></td>
     ${col((g,i)=>`<span class="rank">${i+1}</span><button class="link" data-brand="${g.brand}">${g.brand}</button>`)}
     ${col(g=>g.ids.size)}${labels.map((_,j)=>col(g=>score(g.maxima[j]))).join('')}
     <td class="issues">${[...p.ocr].map(([issue,count])=>`<div>${issue} ${count} 张</div>`).join("")||"无"}</td>
@@ -68,10 +90,26 @@ for(const [name,path] of [...categories].sort((a,b)=>a[1].localeCompare(b[1],'zh
 }
 const timeFields=['submitted','reviewed'];
 const scoreKeys=['text','image','combine'];
+for(const input of form.querySelectorAll('.compare input')){
+  input.addEventListener('input',()=>{
+    const value=input.value.trim();
+    if(value==='' || value==='.' || validScore(value)){
+      input.value=value;
+      input.dataset.previous=value;
+    }else{
+      input.value=input.dataset.previous||'';
+    }
+  });
+}
 function validateRanges(){
   for(const key of scoreKeys){
-    const input=form.elements[key];
-    input.setCustomValidity(scoreRange(input.value)?'':'请输入 0 到 1 的数值或从小到大的区间，如 0.8-0.95');
+    const lower=form.elements[key], upper=form.elements[key+'Max'];
+    for(const input of [lower,upper]){
+      input.setCustomValidity(input.value && !validScore(input.value)?'请输入 0 到 1 之间的数字':'');
+    }
+    if(lower.validity.valid && upper.validity.valid && !scoreRange(lower.value,upper.value)){
+      upper.setCustomValidity('上限不能小于下限');
+    }
   }
   for(const key of timeFields){
     const start=form.elements[key+'From'], end=form.elements[key+'To'];
@@ -85,10 +123,10 @@ form.onsubmit=e=>{
   if(!form.reportValidity())return;
   const data=new FormData(form);
   const filters={taskIds:idSet(data.get('task')),ids:idSet(data.get('id')), shops:idSet(data.get('shop')),category:data.get('category'),
-    brand:data.get('brand'),min:[],max:[]};
+    ocr:data.getAll('ocr'),brand:data.get('brand'),min:[],max:[]};
   for(const key of timeFields)filters[key]=[data.get(key+'From'),data.get(key+'To')];
   scoreKeys.forEach((key,i)=>{
-    [filters.min[i],filters.max[i]]=scoreRange(data.get(key),data.get(key+'Op'));
+    [filters.min[i],filters.max[i]]=scoreRange(data.get(key),data.get(key+'Max'));
   });
   applied=filters;
   list=products.filter(p=>matches(p,filters));
@@ -96,7 +134,10 @@ form.onsubmit=e=>{
 };
 form.onreset=()=>{
   applied={};
-  for(const key of scoreKeys)form.elements[key].setCustomValidity('');
+  for(const input of form.querySelectorAll('.compare input')){
+    input.setCustomValidity('');
+    delete input.dataset.previous;
+  }
   for(const key of timeFields)form.elements[key+'To'].setCustomValidity('');
   list=products;
   showList();
@@ -104,7 +145,7 @@ form.onreset=()=>{
 let taskSeq=0;
 $('#export').onclick=()=>{
   if(!list.length)return;
-  $('#task-number').textContent=`BR-${Date.now()}-${++taskSeq}`;
+  $('#export-task').innerHTML=copyId('任务',`BR-${Date.now()}-${++taskSeq}`,true);
   $('#export-count').textContent=list.length;
   $('#export-result').showModal();
 };
@@ -112,7 +153,7 @@ $('#results').onclick=e=>{
   const button=e.target.closest('[data-brand]');
   if(!button)return;
   item=products.find(p=>p.taskId===button.closest('tr').dataset.task);
-  $('#info').innerHTML=`${thumb(item.images[0])}<div><b>${item.name}</b><small>任务 ID ${item.taskId} · 商品 ID ${item.id}　·　${item.shop}</small></div><span>检测 ${item.total} 张　<b>命中 ${item.images.length} 张</b></span>`;
+  $('#info').innerHTML=`${thumb(item.images[0])}<div><b>${item.name}</b><small>${copyId('任务',item.taskId)} · ${copyId('商品',item.id)}　·　${item.shop} · ${copyId('商家',item.shopId)}</small></div><span>检测 ${item.total} 张　<b>命中 ${item.images.length} 张</b></span>`;
   selectBrand(button.dataset.brand);
   drawer.showModal();
 };
